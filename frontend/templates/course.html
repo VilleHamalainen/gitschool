@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.name }} - GitSchool{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="border-b pb-4 flex justify-between items-center">
+        <div>
+            <a href="/" class="text-sm font-semibold text-indigo-600 hover:underline">&larr; Back to Dashboard</a>
+            <h1 class="text-3xl font-extrabold tracking-tight text-gray-900 mt-2">{{ course.name }}</h1>
+            <p class="text-xs text-gray-500 mt-1">Instructor: User #{{ course.owner_id }}</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Main: Assignments list -->
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-6 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-gray-900">Course Assignments</h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
+                        {{ assignments|length }} Total
+                    </span>
+                </div>
+                {% if assignments %}
+                    <ul class="divide-y divide-gray-200">
+                        {% for assignment in assignments %}
+                            <li class="p-6">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                    <div>
+                                        <h3 class="text-md font-bold text-gray-900">{{ assignment.name }}</h3>
+                                        <p class="text-xs mt-1 text-gray-500">
+                                            Config File: <code class="bg-gray-100 px-1 py-0.5 rounded font-mono">{{ assignment.config_path }}</code>
+                                        </p>
+                                        {% if assignment.template_repo_url %}
+                                            <p class="text-xs mt-1 text-gray-500">
+                                                Template Repository: <span class="font-mono text-indigo-600">{{ assignment.template_repo_url }}</span>
+                                            </p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        {% if session.role == "student" %}
+                                            <form action="/backend/assignments/{{ assignment.id }}/join" method="POST">
+                                                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium py-2 px-4 rounded transition">
+                                                    Join & Provision Repo
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <!-- Teacher details and patch distribution -->
+                                            <form action="/backend/assignments/{{ assignment.id }}/propagate" method="POST">
+                                                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium py-2 px-4 rounded transition">
+                                                    Propagate Changes
+                                                </button>
+                                            </form>
+                                            <a href="/assignment/{{ assignment.id }}" class="border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-medium py-2 px-4 rounded transition">
+                                                View Submissions
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="p-8 text-center text-gray-500">
+                        No assignments have been added to this course yet.
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if session.role == "teacher" and student_repos %}
+                <!-- Student Repo Listing for Teacher Dashboard -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-6 border-b border-gray-200 bg-gray-50">
+                        <h2 class="text-lg font-bold text-gray-900">Student Repositories Dashboard</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assignment</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">GitHub Repo Name</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Push</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CI Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                {% for repo in student_repos %}
+                                    <tr id="repo-row-{{ repo.id }}">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{{ repo.user.username }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ repo.assignment.name }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-indigo-600">{{ repo.repo_full_name }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {{ repo.last_push.strftime('%Y-%m-%d %H:%M') if repo.last_push else 'Never' }}
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            {% include "repo_row.html" %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar: Actions -->
+        <div>
+            {% if session.role == "teacher" %}
+                <!-- Create Assignment Form -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                    <h3 class="text-md font-bold text-gray-900 mb-4">Add Assignment</h3>
+                    <form action="/backend/courses/{{ course.id }}/assignments" method="POST" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Assignment Name</label>
+                            <input type="text" name="name" placeholder="e.g. oop-assignment-1" required class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Config Path (yml)</label>
+                            <input type="text" name="config_path" value="config.yml" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Template Repo URL</label>
+                            <input type="text" name="template_repo_url" placeholder="https://github.com/org/oop-template" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-md text-sm transition">
+                            Create Assignment
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

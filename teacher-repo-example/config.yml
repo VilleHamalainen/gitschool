@@ -1,0 +1,8 @@
+```yaml
+assignment:
+  name: oop-assignment
+  template: template/
+  tests: tests/
+  protected:
+    - teacher-materials/**
+```

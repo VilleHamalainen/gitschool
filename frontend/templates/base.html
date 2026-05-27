@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GitSchool Orchestration{% endblock %}</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HTMX CDN -->
+    <script src="https://unpkg.com/htmx.org@1.9.6"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+    <!-- Navigation Bar -->
+    <nav class="bg-slate-950 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex-shrink-0 font-bold text-xl tracking-tight text-indigo-400">
+                        🎓 GitSchool <span class="text-xs text-gray-400 font-normal">Orchestrator</span>
+                    </a>
+                </div>
+                <div class="flex items-center gap-4">
+                    {% if session and session.username %}
+                        <div class="text-sm">
+                            Signed in as <span class="font-semibold text-indigo-300">{{ session.username }}</span>
+                            <span class="px-2 py-0.5 rounded text-xs uppercase bg-indigo-900/50 text-indigo-200 border border-indigo-700 ml-1">
+                                {{ session.role }}
+                            </span>
+                        </div>
+                        <a href="/backend/auth/logout" class="text-xs bg-red-600 hover:bg-red-700 text-white font-medium py-1.5 px-3 rounded transition duration-150">Sign Out</a>
+                    {% else %}
+                        <a href="/backend/auth/login" class="text-xs bg-indigo-600 hover:bg-indigo-505 text-white font-medium py-1.5 px-3 rounded transition duration-150">Sign In</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-sm text-gray-500">
+            GitSchool Orchestration Layer &middot; Build 2026.05
+        </div>
+    </footer>
+</body>
+</html>
